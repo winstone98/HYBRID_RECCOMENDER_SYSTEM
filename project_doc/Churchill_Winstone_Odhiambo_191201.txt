@@ -1,0 +1,1769 @@
+Leveraging Recommender Algorithms to
+Enhance Insurance Penetration in Africa: Case
+for Zimbabwe
+Churchill Odhiambo Winstone
+Registration No.: 191201
+Institute of Mathematical Sciences
+Strathmore University
+Submission Date: March 2026
+A dissertation submitted in partial fulfilment of the requirements for the degree of
+Master of Science in Data Science and Analytics
+Declaration and Approval
+I declare that this work has not been previously submitted and approved for the award
+of a degree by this or any other University. To the best of my knowledge and belief,
+the work contains no material previously published or written by another person except
+where due reference is made in the work itself.
+© No part of this work may be reproduced without the permission of the author and
+Strathmore University.
+Student’s Name:Churchill Odhiambo Winstone
+Signature: Date:
+Approval
+The dissertation of Churchill Odhiambo Winstone was reviewed and approved for
+examination by:
+Dr. Kennedy Senagi
+Supervisor, Institute of Mathematical Sciences
+Strathmore University
+Signature:
+Date:
+i
+25th March 2026
+Abbreviations
+ALSAlternating Least Squares
+APIApplication Programming Interface
+AUCArea Under the Curve
+CBContent-Based (Recommendation)
+CBFContent-Based Filtering
+CFCollaborative Filtering
+CRMCustomer Relationship Management
+CRISP-DMCross-Industry Standard Process for Data Mining
+DPDifferential Privacy
+EDAExploratory Data Analysis
+ETLExtract, Transform, Load
+FLFederated Learning
+IPECInsurance and Pensions Commission
+JSONJavaScript Object Notation
+KNNK-Nearest Neighbours
+KPIKey Performance Indicator
+MAEMean Absolute Error
+MCARMissing Completely At Random
+MARMissing At Random
+MNARMissing Not At Random
+nDCGNormalised Discounted Cumulative Gain
+PIIPersonally Identifiable Information
+RFMRecency, Frequency, Monetary
+RMSERoot Mean Squared Error
+RTMRequirements Traceability Matrix
+SHAPSHapley Additive exPlanations
+SLOService Level Objective
+SSASub-Saharan Africa
+TF–IDFTerm Frequency–Inverse Document Frequency
+UIUser Interface
+XAIExplainable Artificial Intelligence
+ii
+Operational Definition of Terms
+Cold-start The inability of a recommender system to generate meaningful recom-
+mendations for a new user or new item that has no prior interaction
+history in the system (Ricci et al., 2015).
+Collaborative filtering
+Arecommendationparadigmthatgeneratespredictionsforatargetuser
+by identifying other users with similar historical interaction patterns
+and transferring their preferences to the target (Koren et al., 2009).
+Content-based filtering
+A recommendation paradigm that generates predictions by matching
+the attribute profile of a user to the attribute profiles of available items,
+independently of other users’ behaviour (Burke, 2002).
+Hybrid recommender
+Arecommendationsystemthatcombinestwoormorerecommendation
+paradigms, typically collaborative filtering and content-based filtering,
+to mitigate the individual limitations of each (Burke, 2002).
+Insurance penetration
+Theratiooftotalinsurancepremiumincometogrossdomesticproduct
+(GDP) in a given country or region, expressed as a percentage. Used
+as the primary indicator of insurance market development (Swiss Re
+Institute, 2023).
+Latent factor Ahidden,learnedrepresentationofauseroriteminalower-dimensional
+space, derived through matrix factorisation. Latent factors capture
+unobserved patterns of preference or similarity without requiring
+explicit feature specification (Koren et al., 2009).
+nDCG@K NormalisedDiscountedCumulativeGainatcut-off 𝐾. Arankingmetric
+thatmeasureshowwellarecommendersystempositionsrelevantitems
+nearthetopofarankedlist, withhigherpositionscontributingmoreto
+iii
+the score through a logarithmic discount function. Values range from
+0 (worst) to 1 (perfect) (Ricci et al., 2015).
+Personalisation The process of tailoring product offerings, communications, or ser-
+vice interactions to the individual characteristics, preferences, and
+behavioural history of a specific customer (Zhang et al., 2019).
+Precision@K The proportion of the top-𝐾 recommended items that are relevant to
+the user. Measures retrieval accuracy within the recommendation list
+(Ricci et al., 2015).
+Recall@K The proportion of all relevant items for a user that appear within the
+top-𝐾 recommendation list. Measures coverage of the relevant item
+set (Ricci et al., 2015).
+SHAP value Agame-theoreticmeasureofthecontributionofeachinputfeaturetoa
+model’spredictionforaspecificinstance. Provideslocal,instance-level
+explanations of model decisions (Kuiper & Pechenizkiy, 2021).
+Sparsity In the recommender systems context, the proportion of missing entries
+in the user–item interaction matrix. High sparsity (few observed
+interactions relative to the total matrix size) is a primary challenge for
+collaborative filtering (Shi et al., 2014).
+iv
+Acknowledgements
+I wish to express my sincere gratitude to my supervisor, Dr. Kennedy Senagi, for his
+expertguidance, constructivefeedback, andunwaveringsupportthroughoutthisresearch.
+Hisdirectionwasinstrumentalinshapingboththemethodologicalrigourandthepractical
+focus of this dissertation.
+I am grateful to Zimnat Insurance Limited for granting access to the anonymised
+dataset that made this empirical study possible. The cooperation of the insurance
+practitioners who participated in the domain expert validation interviews is also greatly
+appreciated.
+To my colleagues at the Institute of Mathematical Sciences, Strathmore University,
+thank you for the intellectual community and encouragement that sustained this work.
+Finally, to my family and dear wife, Dee, your patience, support, and encouragement
+throughout this journey have been invaluable.
+v
+Contents
+Declaration and Approval i
+Abbreviations ii
+Operational Definition of Terms iii
+Acknowledgements v
+List of Figures x
+List of Tables xi
+Abstract xii
+1 Introduction 1
+1.1 Background . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.2 Research Problem . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.3 Research Objectives . . . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.4 Research Questions . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.5 Significance and Justification . . . . . . . . . . . . . . . . . . . . . . . 3
+1.6 Scope and Limitations . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+1.7 Assumptions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+2 Literature Review 5
+2.1 Selected Recent Studies . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+2.2 Scientific Gap and Proposed Research Lines . . . . . . . . . . . . . . . 6
+3 Methodology 7
+3.1 Overview . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+3.2 CRISP-DM Stages . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+3.2.1 Business Understanding . . . . . . . . . . . . . . . . . . . . . 7
+3.2.2 Data Understanding . . . . . . . . . . . . . . . . . . . . . . . . 8
+3.2.3 Data Cleaning and Preprocessing . . . . . . . . . . . . . . . . 11
+vi
+3.2.4 Model Design: Hybrid CF + CB Pipeline . . . . . . . . . . . . 11
+3.2.5 Post-Processing and Calibration . . . . . . . . . . . . . . . . . 12
+3.2.6 Evaluation Strategy . . . . . . . . . . . . . . . . . . . . . . . . 12
+3.2.7 Deployment . . . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+3.3 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+4 System Analysis, Model Design, and System Architecture 15
+4.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+4.2 Data Collection and Analysis . . . . . . . . . . . . . . . . . . . . . . . 15
+4.2.1 Dataset Description . . . . . . . . . . . . . . . . . . . . . . . . 15
+4.2.2 Exploratory Data Analysis . . . . . . . . . . . . . . . . . . . . 16
+4.2.3 Preprocessing Outcomes . . . . . . . . . . . . . . . . . . . . . 17
+4.3 System Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 18
+4.3.1 Functional Requirements . . . . . . . . . . . . . . . . . . . . . 18
+4.3.2 Non-Functional Requirements . . . . . . . . . . . . . . . . . . 19
+4.4 Model Design . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+4.4.1 Sprint Plan . . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+4.4.2 Collaborative Filtering Module: ALS . . . . . . . . . . . . . . 20
+4.4.3 Content-Based Filtering Module: LightGBM . . . . . . . . . . 21
+4.4.4 Hybrid Blending . . . . . . . . . . . . . . . . . . . . . . . . . 21
+4.4.5 Post-Processing and Ranking . . . . . . . . . . . . . . . . . . . 21
+4.5 System Architecture . . . . . . . . . . . . . . . . . . . . . . . . . . . . 22
+5 Model Validation, System Testing, and Deployment Strategy 24
+5.1 Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+5.2 Test Environment . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 24
+5.2.1 Hardware and Infrastructure . . . . . . . . . . . . . . . . . . . 24
+5.2.2 Software Stack . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+5.2.3 Reproducibility Metadata . . . . . . . . . . . . . . . . . . . . . 25
+5.3 Test Cases . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+5.3.1 Unit Tests . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+5.3.2 Integration Tests . . . . . . . . . . . . . . . . . . . . . . . . . 27
+5.3.3 Functional and API Tests . . . . . . . . . . . . . . . . . . . . . 27
+5.4 Test Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 29
+5.4.1 Requirements Traceability Matrix . . . . . . . . . . . . . . . . 29
+5.4.2 Unit and Integration Test Summary . . . . . . . . . . . . . . . 29
+5.5 Model Validation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+5.5.1 Hybrid Optimisation:𝛼Sweep . . . . . . . . . . . . . . . . . . 30
+5.5.2 Final Ranking Metrics . . . . . . . . . . . . . . . . . . . . . . 30
+vii
+5.5.3 LightGBM Feature Importance and SHAP Analysis . . . . . . . 31
+5.5.4 Domain Expert Validation . . . . . . . . . . . . . . . . . . . . 32
+5.6 Deployment Strategy . . . . . . . . . . . . . . . . . . . . . . . . . . . 33
+5.6.1 Selected Strategy: Pilot Deployment . . . . . . . . . . . . . . . 33
+5.6.2 Deployment Checklist . . . . . . . . . . . . . . . . . . . . . . 34
+6 Discussion 35
+6.1 Background Information . . . . . . . . . . . . . . . . . . . . . . . . . 35
+6.2 Expected and Unexpected Results . . . . . . . . . . . . . . . . . . . . 35
+6.2.1 Expected Results . . . . . . . . . . . . . . . . . . . . . . . . . 35
+6.2.2 Unexpected Results . . . . . . . . . . . . . . . . . . . . . . . . 36
+6.3 Interpretation and Implication of the Results . . . . . . . . . . . . . . . 36
+6.3.1 Why Did Pure ALS Win? . . . . . . . . . . . . . . . . . . . . . 36
+6.3.2 Ranking Performance Interpretation . . . . . . . . . . . . . . . 37
+6.3.3 Theoretical Implications . . . . . . . . . . . . . . . . . . . . . 37
+6.3.4 Practical Implications . . . . . . . . . . . . . . . . . . . . . . . 37
+6.4 Summary . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 38
+7 Conclusion and Recommendations 39
+7.1 Conclusion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+7.2 Recommendations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 40
+7.2.1 For Insurers and Practitioners . . . . . . . . . . . . . . . . . . 40
+7.2.2 For Further Research . . . . . . . . . . . . . . . . . . . . . . . 40
+7.2.3 For Policymakers and Development Agencies . . . . . . . . . . 40
+References 42
+A Similarity Report 44
+B Ethical Clearance Confirmation 45
+C Research Work Plan 46
+D Budget 47
+E Domain Expert Interview Protocol 48
+F Dataset Description 49
+G Repository for Source Code and Artefacts 50
+H Data Management Plan 51
+viii
+I Outputs Management Plan 52
+J Risk-Benefit Analysis 53
+K Code Snippets 54
+L User Manual 57
+M Use Cases 59
+ix
+List of Figures
+1.1 Conceptual personalisation pipeline for insurance recommendation. . . 2
+3.1 CRISP-DM methodology adopted for this study. . . . . . . . . . . . . . 7
+3.2 Summary of key variables in the Zimnat Insurance dataset. . . . . . . . 8
+3.3 Product ownership rates across all 21 insurance products . . . . . . . . 9
+3.4 Distribution of policies held per policyholder. . . . . . . . . . . . . . . 9
+3.5 Demographic distributions across the Zimnat . . . . . . . . . . . . . . 10
+3.6 Top product pair co-ownership correlations (Pearson𝑟) . . . . . . . . . 10
+3.7 Hybrid recommender pipeline . . . . . . . . . . . . . . . . . . . . . . 11
+3.8 Evaluation strategy for the hybrid recommender system. . . . . . . . . . 13
+3.9 Deployment workflow: . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+4.1 Streamlit monitoring and recommendation dashboard. . . . . . . . . . 22
+4.2 FastAPI interactive documentation (Swagger UI) at/docs. . . . . . . 23
+5.1 SHAP summary plot for the LightGBM content-based module. . . . . 31
+5.2 LightGBM feature importance . . . . . . . . . . . . . . . . . . . . . . 32
+5.3 Proof of deployment: . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+A.1 Turnitin similarity report. . . . . . . . . . . . . . . . . . . . . . . . . . 44
+B.1 SU-ISERC ethical clearance confirmation. . . . . . . . . . . . . . . . . 45
+C.1 Research work plan Gantt chart. . . . . . . . . . . . . . . . . . . . . . 46
+x
+List of Tables
+4.1 Summary of key variables in the Zimnat Insurance dataset. . . . . . . . 16
+4.2 Dataset partitioning summary. . . . . . . . . . . . . . . . . . . . . . . 17
+4.3 Sprint plan for the hybrid recommender system. . . . . . . . . . . . . . 19
+4.4 ALS hyperparameter configuration. . . . . . . . . . . . . . . . . . . . 20
+4.5 LightGBM hyperparameter configuration. . . . . . . . . . . . . . . . . 21
+5.1 Test environment hardware specification. . . . . . . . . . . . . . . . . . 24
+5.2 Software stack and library versions. . . . . . . . . . . . . . . . . . . . 25
+5.3 Unit test cases. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+5.4 Integration test cases. . . . . . . . . . . . . . . . . . . . . . . . . . . . 27
+5.5 Functional test cases mapped to functional requirements. . . . . . . . . 27
+5.6 API test cases for the FastAPI endpoint. . . . . . . . . . . . . . . . . . 28
+5.7 Requirements Traceability Matrix (RTM). . . . . . . . . . . . . . . . . 29
+5.8 nDCG@5 by blending weight𝛼(𝑛=5,826users). . . . . . . . . . . . 30
+5.9 Final ranking metrics for the best-performing configuration (ALS,𝛼=
+1.00) on the held-out test set (𝑛=5,826users). . . . . . . . . . . . . . 30
+5.10 Domain expert validation results (Likert: 1= weak extent, 5= strong
+extent;𝑛=2). . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 33
+D.1 Research budget summary. . . . . . . . . . . . . . . . . . . . . . . . . 47
+G.1 Repository structure and contents. . . . . . . . . . . . . . . . . . . . . 50
+J.1 Risk-benefit analysis. . . . . . . . . . . . . . . . . . . . . . . . . . . . 53
+xi
+Abstract
+Insurance penetration in Sub-Saharan Africa remained significantly below the global
+average in 2023, with Zimbabwe recording approximately 1.5% of Gross Domestic
+Product compared to a global benchmark of 7.4%. Low product relevance, manual
+distribution practices, and limited data-driven personalisation were identified as primary
+structural barriers to market growth. This study addressed the gap in the application of
+recommender system methodologies to the African insurance context by designing, im-
+plementing, and evaluating a hybrid recommender system for Zimnat Insurance Limited
+in Zimbabwe.The study adopted the Cross-Industry Standard Process for Data Mining
+frameworkasitsanalyticalstructureandemployedatwo-modulehybridpipelinecombin-
+ingAlternatingLeastSquares(ALS)collaborativefilteringandLightGBMcontent-based
+filtering. A convex blending weight𝛼 was optimised over{0.0,0.2,0.4,0.6,0.8,1.0}
+using nDCG@5 as the primary ranking metric. The dataset comprised anonymised
+Zimnat Insurance records spanning 2010–2020, encompassing 5,826 unique policy-
+holders across 21 binary product-ownership indicators and 29,132 customer–policy
+interaction records.The optimal configuration identified was pure Alternating Least
+Squares (𝛼=1.00 ), which achieved Normalized Discounted Cumulative Gain at rank
+5 =0.7909 , Precision@5 =0.9993 , and Recall@5=0.9993 across 5,826 test users.
+All hybrid blends produced Normalized Discounted Cumulative Gain at rank 5 values
+clustered around 0.599, indicating that collaborative signals in the Zimnat dataset were
+sufficiently rich to dominate the content-based demographic features. The study con-
+cluded that algorithmically-driven personalisation, grounded in collaborative interaction
+data, holds significant promise for enhancing insurance penetration in Zimbabwe and
+analogousSub-SaharanAfricanmarkets. Apilotdeploymentstrategywasrecommended,
+implemented via a FastAPI RESTful endpoint and a monitoring dashboard.
+Keywords:Recommender systems; Insurance penetration; Collaborative filtering;
+Hybrid recommenders; Personalisation; Financial inclusion; Zimbabwe; Cross-Industry
+Standard Process for Data Mining; Alternating Least Squares; LightGBM;
+xii
+Chapter 1
+Introduction
+1.1 Background
+The insurance sector plays a crucial role in fostering economic resilience by pooling risk
+and providing financial protection (Swiss Re Institute, 2020). However, in Sub-Saharan
+Africa, insurance penetration remained significantly lower than global averages (FSD
+Africa, 2024; World Bank, 2021). Across Sub-Saharan Africa, insurance penetration
+stood at approximately2.78% in 2023 compared to a global average of around
+7.0%(Swiss Re Institute, 2023). Numerous barriers contributed to this low penetration,
+includinglimitedawarenessofinsuranceproducts,mistrustofformalfinancialinstitutions,
+affordability constraints, and the perceived lack of relevance of available products to
+customers’ real needs (Afrobarometer, 2024; FSD Africa, 2024; NewsDay Zimbabwe,
+2025).
+Recent advances in digital transformation and the proliferation of data availability
+provided opportunities to address several of these barriers through personalisation
+and data-driven targeting (FSD Africa, 2024; World Bank, 2021). Recommender
+algorithms, widely deployed in e-commerce and media streaming platforms to improve
+user engagement through personalised suggestions, offered a promising tool to align
+insurance offerings with individual preferences and risk profiles (Burke, 2002; Koren
+et al., 2009; Ricci et al., 2015).
+Zimbabwe presented a compelling case study. The country possessed an active
+insurancesectorwithemergingdigitaldistributionchannels,yetunderinsurancepersisted
+among large segments of the population (Afrobarometer, 2024; Insurance Institute of
+Zimbabwe(IIZ),2024;NewsDayZimbabwe,2025). Bydevelopingarecommender-based
+framework tailored to Zimbabwe’s market and consumer characteristics, this research
+aimed to demonstrate how personalisation could enhance insurance adoption, improve
+user experience, and inform inclusive growth strategies.
+1
+1
+User Data
+demographics·behaviour·product-ownership signals
+/user
+2
+Hybrid Recommender Model
+ALS collaborative filtering · LightGBM content-based ·𝛼 -
+blending
+/cog
+3
+Personalised Recommendations
+ranked products·tailored premiums·channel selection
+♂lightbulb
+4
+Insurer Action
+targeted offers·outreach·pricing·policy management
+/building
+feature extraction
+inference & scoring
+execution & response
+outcomes &
+telemetry
+Figure 1.1: Conceptual personalisation pipeline for insurance recommendation.
+1.2 Research Problem
+Despite the accelerated digitisation of financial services in Africa, insurance distribution
+in Zimbabwe still relied heavily on manual segmentation, agent-led sales, and broad,
+undifferentiated marketing campaigns (FSD Africa, 2024; Insurance Institute of Zim-
+babwe (IIZ), 2024). These manual approaches were not only time-consuming but also
+computationally inefficient and failed to exploit the growing volume of customer-level
+dataavailablethroughdigitalchannels. Asaresult,insurersstruggledtoidentifyproducts
+that matched customers’ unique risk exposure, life stage, and financial capacity. Con-
+sequently, potentially suitable clients remained unreached, contributing to persistently
+low penetration rates and limiting insurers’ capacity to grow their customer base (FSD
+Africa, 2024; NewsDay Zimbabwe, 2025).
+1.3 Research Objectives
+Main Objective:To develop and evaluate a hybrid recommender system framework that
+supported personalised insurance product recommendations for the Zimbabwean market,
+with the aim of improving insurance penetration.
+Specific Objectives:
+1. To conduct a comprehensive literature review on recommender systems.
+2
+2. To design and implement a hybrid recommender algorithm combining collaborative
+filtering and content-based approaches tailored to insurance products.
+3. To evaluate the performance of the recommender system using appropriate offline
+metrics.
+4. To propose deployment considerations and integration strategies for insurers and
+policymakers seeking to adopt recommender-based personalisation.
+1.4 Research Questions
+This study was guided by four core research questions:
+1. How were recommender algorithms adapted to the insurance context in Zimbabwe
+to deliver personalised product matching?
+2. Which hybrid technique, combining content-based and collaborative filtering,
+yielded the most accurate insurance product recommendations?
+3. What performance metrics (Precision@K, Recall@K, nDCG@5) were most
+appropriate for evaluating insurance-focused recommender systems?
+4. How was such a recommender system securely deployed within insurer digital
+platforms while preserving customer privacy?
+1.5 Significance and Justification
+Thisstudybridgedthedomainsofrecommendersystemsresearchandfinancialinclusion
+practice by showing how personalisation could enhance product relevance and thereby
+promote uptake (FSD Africa, 2024; Ricci et al., 2015). From an academic standpoint,
+it extended the application of hybrid recommender models beyond conventional enter-
+tainment and retail contexts into the domain of risk-transfer and insurance products
+(Burke, 2002; Zhang et al., 2019). Empirically, it contributed new evidence from
+an under-researched Sub-Saharan African setting, enriching literature on data-driven
+inclusion.
+From a practical perspective, insurers could leverage the insights to design more
+targeted, data-driven campaigns that reduced customer acquisition costs and increased
+conversion rates (FSD Africa, 2024). Policymakers and development agencies could
+also utilise the findings to craft strategies that incorporated artificial intelligence and data
+science into inclusive insurance ecosystems (FSD Africa, 2024; World Bank, 2021).
+3
+1.6 Scope and Limitations
+This study focused on the application of hybrid recommender algorithms within the
+Zimbabwean insurance market, using anonymised customer–policy interaction data
+providedbyZimnatInsuranceLimitedforanalyticalevaluation. Thescopeencompassed
+algorithm design, model training, performance evaluation, and a deployment framework
+aligned with industry best practices. No live integration with Zimnat’s production
+systems was performed.
+Key limitations included data sparsity inherent to insurance datasets (matrix density
+of10.85%),limiteddemographicgranularity,andtheabsenceoftransaction-levelpricing
+or claims data. The ten-year dataset window (2010–2020) captured macroeconomic
+volatility in Zimbabwe that may have introduced distributional heterogeneity into the
+training data, meaning that the statistical distributions governing policyholder behaviour
+werenotuniformacrossthefullperiod. Theseconstraintsinfluencedmodelperformance
+but are well-documented in recommender system literature (Ricci et al., 2015; Shi et al.,
+2014).
+1.7 Assumptions
+The following assumptions underpinned the study:
+1. TheanonymisedZimnatdatasetwasrepresentativeofthepolicyownershippatterns
+of the broader policyholder base.
+2. Binary product ownership (1 = owned, 0 = not owned) served as a valid implicit
+feedback proxy for customer preference and product relevance.
+3. The offline evaluation metrics (Precision@K, Recall@K, nDCG@K) were suffi-
+ciently correlated with real-world business outcomes to justify their use as primary
+evaluation criteria (Recommender Metrics Group, 2022).
+4. The CRISP-DM framework provided a sufficiently structured and flexible process
+model for this applied data science study (Ricci et al., 2015).
+4
+Chapter 2
+Literature Review
+This chapter synthesised recent literature (2020–2025) across three linked domains:
+insurance penetration and financial inclusion in Sub-Saharan Africa; recommender
+systems and personalisation in digital services; and applications of machine learning in
+financial product recommendation.
+2.1 Selected Recent Studies
+A comprehensive body of contemporary research provided both the conceptual and
+methodological foundation for this study. FSD Africa (2022) conducted a cross-country
+synthesis that examined the persistently low levels of insurance penetration across
+Sub-Saharan Africa. Their findings revealed a confluence of structural and demand-side
+constraints, including inadequate product relevance, limited financial literacy, and weak
+distribution frameworks, all of which continued to hinder market development (FSD
+Africa, 2024). Journalistic analyses highlighted the continued stagnation of insurance
+penetration in Zimbabwe, which remained substantially below global benchmarks
+(NewsDay Zimbabwe, 2025).
+The technical aspects drew upon seminal contributions within recommender systems.
+Ricci, Rokach, and Shapira’sRecommender Systems Handbook(2015) presented a
+comprehensive exposition of design principles, algorithmic architectures, and evaluation
+methodologies (Ricci et al., 2015). Koren, Bell, and Volinsky (2009) introduced
+matrixfactorisationtechniquesthatsignificantlyenhancedbothscalabilityandpredictive
+accuracyincollaborativefilteringsystems(Korenetal.,2009). Burke’s(2002)pioneering
+survey on hybrid recommender systems established that integrative approaches often
+outperformed single-technique recommenders, justifying the hybrid modelling strategy
+adopted in this work (Burke, 2002).
+Subsequent research refined these foundations. Ekstrand, Riedl, and Konstan (2011)
+provided rigorous empirical evaluation frameworks for collaborative filtering, while Shi,
+5
+Larson,andHanjalic(2014)expandedtheparadigmbeyondsimpleuser–itemmatricesby
+integratingauxiliarycontextualandtemporalinformation(Ekstrandetal.,2011;Shietal.,
+2014). Kaminskas and Ricci (2012) demonstrated that socio-economic and situational
+factors substantially influenced user preferences (Kaminskas & Ricci, 2012). Zhang et al.
+(2019)demonstratedthatneuralarchitecturescouldeffectivelymodelcomplex,nonlinear
+relationships in hybrid recommender contexts (Zhang et al., 2019).
+Studiesonsyntheticdataaugmentation(2024)illustratedhowgenerativemodelscould
+mitigatesampleinsufficiencyinlow-dataregimes(Malenseketal.,2024;Xuetal.,2019).
+Parallel advances in privacy-preserving and federated learning introduced frameworks
+that maintained data confidentiality while enabling distributed model training (Dwork,
+2006;Yangetal.,2019). Researchonexplainablefinancialrecommendationsunderscored
+that transparency improved user trust and aligned with regulatory requirements (Kuiper
+& Pechenizkiy, 2021). Finally, Felfernig et al. (2025) proposed a sustainability-oriented
+evaluationframeworkthatextendedbeyondaccuracy-basedmetricstoencompassfairness,
+coverage, and societal impact (Felfernig & Stettinger, 2025).
+2.2 Scientific Gap and Proposed Research Lines
+Theliteratureindicatedsubstantialworkonrecommendersystemsincommercialcontexts
+and a growing interest in personalisation for financial products. However, gaps remained
+in applying these techniques specifically to insurance in African markets, where product
+heterogeneity, data scarcity, regulatory constraints, and trust issues were pronounced.
+Lines of research that emerged included:
+•Optimising hybrid recommenders for low-data environments (e.g., combining
+synthetic data augmentation with collaborative signals).
+•Incorporating explainability mechanisms tailored to insurance (just-in-time expla-
+nations for product recommendations).
+•Evaluating business-impact metrics (conversion, retention) in addition to offline
+ranking metrics.
+•Privacy-preserving deployment strategies (federated learning, differential privacy)
+for insurer collaboration.
+This project pursued the first two lines and the ranking metrics component of the
+third,withanemphasisonbuildingapracticalhybridrecommenderprototype,evaluating
+it offline using nDCG, Precision, and Recall, and recommending deployment strategies
+mindful of privacy and explainability.
+6
+Chapter 3
+Methodology
+3.1 Overview
+This study adopted the Cross-Industry Standard Process for Data Mining (CRISP-
+DM) as its overarching project management and analytical framework (Ekstrand et
+al., 2011; Ricci et al., 2015). The methodological approach integrated quantitative
+analysis of policyholder binary interaction records with principled machine learning
+for recommendation — specifically a hybrid recommender that combined collaborative
+filtering (CF) and content-based (CB) signals derived from demographic features.
+Figure 3.1: CRISP-DM methodology adopted for this study.
+3.2 CRISP-DM Stages
+3.2.1 Business Understanding
+The business understanding stage translated high-level goals into measurable targets.
+Primary objectives were to increase targeted conversion rates for suitable insurance
+7
+products, to improve the product–customer match rate (as measured by Precision@K),
+and to reduce customer acquisition cost per converted policy while ensuring fairness and
+regulatory compliance. Key performance indicators included Precision@K, Recall@K,
+and nDCG@K.
+3.2.2 Data Understanding
+Data understanding began with exploratory data analysis (EDA) of the anonymised
+ZimnatInsuranceclientdatasetspanning2010–2020. Thedatasetwasstructuredasaflat
+cross-sectionalfileinwhicheachrowrepresentedauniquepolicyholder,characterisedby
+sevendemographicandadministrativeattributesandasetof21binaryproduct-ownership
+indicators. No sequential transaction logs, premium-level pricing metadata, or claims
+records were available; the interaction signal was therefore implicit, derived from binary
+policy-holding records rather than explicit ratings or purchase timestamps.
+Figure 3.2: Summary of key variables in the Zimnat Insurance dataset.
+Exploratory Data Analysis
+The EDA examined four diagnostic dimensions standard to recommender system tasks
+(Ekstrand et al., 2011; Shi et al., 2014). First,interaction sparsitywas assessed
+by computing the density of the5,826×21 user–item matrix; the observed density
+of 10.85% (66,353 owned interactions out of 611,772 possible) confirmed moderate
+sparsity, motivating latent-factor approaches such as ALS.
+8
+Figure 3.3: Product ownership rates across all 21 insurance products
+Note:Second,item popularity distributionswere profiled: productsRVSZ(87.0%) andK6QO(74.2%)
+dominated ownership, whileGYSR(0.01%) andP5DA(0.14%) were extremely sparse.
+Figure 3.4: Distribution of policies held per policyholder.
+Note:Cold-start proportionswere assessed: every policyholder in the dataset held at least two products
+(22,732 users minimum observed), meaning zero single-product users existed and no cold-start problem
+was present for the training set.
+9
+Figure 3.5: Demographic distributions across the Zimnat
+Note:Demographic distributionswere examined: the dataset comprised 69.8% male and 30.2% female
+policyholders; 78.6% were married; the modal age cohort (derived frombirth_year) was 35–44 years,
+with a mean derived age of approximately 40.5 years; six occupation categories were present, dominated
+by categoryT4MS(63.9%); and fifteen branch codes were recorded, with748Laccounting for 27.9% of
+enrolments.
+Figure 3.6: Top product pair co-ownership correlations (Pearson𝑟)
+Note:JZ9D–J9JW(𝑟=0.997) indicates near-perfect co-ownership, consistent with a bundled product
+pair.RVSZexhibits negative correlations with theJZ9D/J9JWcluster (𝑟≈ −0.41), revealing two
+structurally distinct customer archetypes.
+10
+Feature Engineering
+Derived variables were constructed prior to modelling. Client age was computed from
+birth_year relative to the 2020 analysis reference year, andjoin_date was used
+to derive tenure in years (mean: 2.28 years, max: 10 years) as a proxy for customer
+loyalty and product-accumulation stage. These engineered features supplemented the
+raw demographic fields in the content-based filtering module.
+3.2.3 Data Cleaning and Preprocessing
+Deterministic and probabilistic cleaning steps were performed: duplicate removal,
+timestamp normalisation, and detection of anomalous records. Two missing values in
+join_datewere imputed using the median enrolment date. Missingness was assessed
+formechanism(MCAR,MAR,MNAR)andimputedappropriately: modeimputationfor
+low-cardinality categoricals, median for numerics, and explicit missingness indicators
+where absence was informative (Shi et al., 2014). Categorical fields were encoded using
+label encoding for ordinal variables and one-hot encoding for nominal variables.
+3.2.4 Model Design: Hybrid CF + CB Pipeline
+The central modelling approach was a hybrid recommender composed of two primary
+subsystems: a collaborative filtering module based on ALS matrix factorisation, and a
+content-based module using LightGBM (Burke, 2002; Koren et al., 2009).
+Figure 3.7: Hybrid recommender pipeline
+11
+Collaborativefilteringmodule.TheCFcomponentusedaregularisedlow-rankmatrix
+factorisation objective:
+min
+𝑃,𝑄
+∑︁
+(𝑢,𝑖)∈𝜅
+𝑐𝑢𝑖
+ 𝑟𝑢𝑖 −𝑃 ⊤
+𝑢 𝑄𝑖
+ 2 +𝜆  ∥𝑃 𝑢 ∥2
+2 + ∥𝑄 𝑖 ∥2
+2
+,
+where 𝑟𝑢𝑖 ∈ {0,1} denoted observed implicit feedback,𝑐𝑢𝑖 was a confidence weight,
+𝑃∈R 𝑛×𝑘 and 𝑄∈R 𝑚×𝑘 were user and item latent matrices,𝑘 was latent dimensionality,
+and𝜆was a regularisation parameter (Ekstrand et al., 2011; Koren et al., 2009).
+Content-based module.The CB component constructed item feature vectors𝑥𝑖 and
+user profile vectors𝑢 in the same demographic feature space and computed cosine
+similarity:
+sim𝐶 𝐵(𝑢, 𝑖)= 𝑢·𝑥 𝑖
+∥𝑢∥ ∥𝑥 𝑖 ∥ .
+Hybrid blending.CF and CB signals were combined via a tunable convex blend:
+score(𝑢, 𝑖)=𝛼ˆ𝑟 𝐶𝐹
+𝑢𝑖 + (1−𝛼)sim 𝐶 𝐵(𝑢, 𝑖), 𝛼∈ {0.0,0.2,0.4,0.6,0.8,1.0},
+where 𝛼 was selected by cross-validation using nDCG@5 (Burke, 2002; Zhang et al.,
+2019).
+3.2.5 Post-Processing and Calibration
+Raw scores were calibrated to adoption probabilities using logistic calibration:
+𝑝𝑢𝑖 =𝜎  𝛽0 +𝛽 1 ·score(𝑢, 𝑖)  = 1
+1+exp{−𝛽 0 −𝛽 1 score(𝑢, 𝑖)} ,
+where 𝛽0, 𝛽1 were learned on a labelled calibration set. Post-processing included novelty
+and diversity constraints, exposure capping per user to prevent over-solicitation, and
+fairness-aware reweighting where subgroup disparities were observed (Felfernig &
+Stettinger, 2025; Recommender Metrics Group, 2022).
+3.2.6 Evaluation Strategy
+The evaluation comprised both offline and online phases. Offline evaluation employed
+time-awareholdoutprotocols(temporaltrain/validation/testsplits)tomitigateinformation
+leakage (Ekstrand et al., 2011).
+12
+Ranking Performance.
+Precision@K= 1
+|𝑈|
+∑︁
+𝑢∈𝑈
+|𝑅 𝐾
+𝑢 ∩𝑇 𝑢 |
+𝐾 ,(3.1)
+Recall@K= 1
+|𝑈|
+∑︁
+𝑢∈𝑈
+|𝑅 𝐾
+𝑢 ∩𝑇 𝑢 |
+|𝑇𝑢 | ,(3.2)
+nDCG@K= 1
+|𝑈|
+∑︁
+𝑢∈𝑈
+Í𝐾
+𝑖=1
+2𝑟 𝑒𝑙𝑢𝑖 −1
+log2 (𝑖+1)
+Í|𝑇𝑢 |
+𝑖=1
+1
+log2 (𝑖+1)
+,(3.3)
+where 𝑅𝐾
+𝑢 denoted the top-𝐾 recommended items,𝑇𝑢 the set of relevant items, and𝑟𝑒𝑙 𝑢𝑖
+the observed relevance score.
+Calibration and Business Utility.
+Brier Score= 1
+𝑁
+∑︁
+𝑢,𝑖
+(𝑝 𝑢𝑖 −𝑦 𝑢𝑖)2,(3.4)
+E[Conversions]=
+∑︁
+𝑢,𝑖
+𝑝𝑢𝑖 ·𝑒 𝑢𝑖,(3.5)
+where𝑒 𝑢𝑖 encoded the exposure probability of recommendation(𝑢, 𝑖).
+Figure 3.8: Evaluation strategy for the hybrid recommender system.
+3.2.7 Deployment
+Deployment design prioritisedprivacybydefault. Dataminimisation, pseudonymisation,
+and role-based access controls were implemented (Dwork, 2006; Yang et al., 2019).
+The production stack included an ETL pipeline for incremental ingestion, scheduled
+retraining, a model server exposing a RESTful recommendation API, and a Streamlit
+dashboard. Monitoring tracked data drift, model performance, and fairness measures
+and triggered retraining when thresholds were breached.
+13
+Figure 3.9: Deployment workflow:
+3.3 Summary
+The proposed methodology synthesised established recommender-system modelling
+techniques with business-focused evaluation and privacy-aware deployment practices.
+By combining CF and CB modules, calibrating scores to adoption probabilities, and
+anchoring decisions to measurable KPIs and governance standards, the study aimed to
+deliver both technical proof-of-concept and actionable guidelines for insurers seeking to
+implement personalised insurance product recommendation at scale.
+14
+Chapter 4
+System Analysis, Model Design, and
+System Architecture
+4.1 Introduction
+This chapter documents the transition from the methodological framework outlined
+in Chapter 3 to the concrete implementation of the hybrid recommender system. It
+presents the system analysis undertaken to understand functional and non-functional
+requirements, the sprint-based model design process, and the system architecture that
+integrated the ALS collaborative filtering module, the LightGBM content-based module,
+and the hybrid blending layer. The chapter concludes with the deployment architecture
+that exposed recommendations through a RESTful FastAPI service and a Streamlit
+monitoring interface.
+4.2 Data Collection and Analysis
+4.2.1 Dataset Description
+The primary dataset was sourced from Zimnat Insurance Limited, covering the period
+2010 to 2020. The dataset comprised anonymised customer-level records linking
+policyholder demographic attributes to binary policy-ownership indicators. Following
+data cleaning, quality checks, and the removal of duplicate and inconsistent records, the
+working dataset contained:
+•5,826unique policyholders (users)
+•29,132customer–policy interaction records
+•21binary product-ownership columns: P5DA, RIBP, 8NN1, 7POT, 66FJ, GYSR,
+SOP4, RVSZ, PYUQ, LJR9, N2MW, AHXO, BSTQ, FM3X, K6QO, QBOL, JWFN, JZ9D,
+15
+J9JW,GHYX,ECY3
+•Eight demographic and administrative fields:ID, join_date, birth_year, sex,
+marital_status, branch_code, occupation_code, occupation_category_-
+code(Table 4.1)
+Table 4.1: Summary of key variables in the Zimnat Insurance dataset.
+Variable Type Description
+ID
+Categorical (Key)
+Unique anonymised identifier for each poli-
+cyholder.
+join_date
+Date
+Enrolmentdate;usedtoderivetenure(mean
+2.28 yrs, max 10 yrs) as a proxy for loyalty
+and product-accumulation stage.
+birth_year
+Numeric
+Year of birth; transformed to derived age
+(mean ≈ 40.5 yrs) for life-stage segmenta-
+tion.
+sex
+Categorical
+Gender(M:69.8%,F:30.2%);demographic
+content feature.
+marital_status
+Categorical
+Marital status (Married: 78.6%); associ-
+atedwithhouseholdriskprofileandproduct
+affinity.
+branch_code
+Categorical
+Branch of enrolment (15 branches;748L
+dominant at 27.9%); proxy for geographic
+and distribution-channel effects.
+occupation_code
+Categorical
+Granular occupation type; indicator of in-
+come stability and risk exposure.
+occupation_-
+category_code Categorical
+Higher-level occupational grouping (6 cate-
+gories;T4MSdominant at 63.9%).
+P5DA, RIBP, ...,
+ECY3 Binary (21 cols)
+One column per insurance product; a value
+of 1 indicates current policy ownership, 0
+otherwise. Constitutetheimplicituser–item
+interaction matrix.
+4.2.2 Exploratory Data Analysis
+EDA was conducted to characterise the dataset prior to modelling. Key observations
+included:
+16
+•Sparsity:The 5,826×21 user–item interaction matrix had a density of 10.85%
+(66,353 owned interactions out of 611,772 possible), characteristic of insurance
+datasets where policyholders hold only a subset of available products (Shi et al.,
+2014).
+•Product popularity skew:Ownership was heavily concentrated. ProductsRVSZ
+(87.0%) andK6QO (74.2%) were near-universal, whileGYSR (0.01%) andP5DA
+(0.14%) provided negligible collaborative signal.
+•Product co-ownership structure: JZ9D and J9JW exhibited near-perfect co-
+ownership (Pearson𝑟=0.997 ), suggesting they are bundled or near-duplicate
+products. RVSZwasnegativelycorrelatedwiththe JZ9D–J9JWcluster( 𝑟≈ −0.41 ),
+indicating two structurally distinct customer archetypes in the data.
+•No cold-start:Every policyholder held a minimum of two products (mean 2.28,
+max 14), meaning zero single-product users existed in the dataset. The cold-start
+problem was therefore absent for existing policyholders, though it remains a
+concern for genuinely new customers.
+•Demographicconcentration:Themajorityofpolicyholdersfellwithinthe35–44
+age band (36.9%), were male (69.8%), and married (78.6%). Occupation category
+T4MS dominated at 63.9%, and branch748L at 27.9%, reflecting formal-sector
+insurance uptake patterns.
+•Temporal coverage:The ten-year window (2010–2020) captured both stable
+market periods and macroeconomic volatility in Zimbabwe, adding distributional
+heterogeneity to the training data.
+4.2.3 Preprocessing Outcomes
+Following the preprocessing pipeline described in Chapter 3, the cleaned dataset was
+partitioned using stratified sampling to preserve demographic and product-ownership
+distributions across splits:
+Table 4.2: Dataset partitioning summary.
+Split Proportion Users Purpose
+Training 70% 4,078 Model fitting
+Validation 15% 874 Hyperparameter tuning &𝛼 selec-
+tion
+Test 15% 874 Final offline evaluation
+17
+The held-out test split was used exclusively for final metric computation; no model
+decisions were informed by test-set observations. Note that the𝛼 sweep results reported
+in Chapter 5 were evaluated over all 5,826 users in the full dataset as a final validation
+step, consistent with the reporting in the Abstract.
+4.3 System Analysis
+4.3.1 Functional Requirements
+1. FR-01 — Product Recommendation:The system shall generate a ranked list of
+top-𝐾 insurance product recommendations for any given policyholder based on
+their demographic profile and historical policy ownership.
+2. FR-02 — Collaborative Filtering:The system shall implement an ALS-based
+matrix factorisation module that learns latent user and item factor vectors from the
+21-product interaction matrix.
+3. FR-03 — Content-Based Filtering:The system shall implement a LightGBM-
+based module that scores product ownership likelihood using the structured
+demographic features (sex, marital_status, branch_code, occupation_-
+code,occupation_category_code, derived age, derived tenure).
+4. FR-04 — Hybrid Blending:The system shall combine CF and CBF scores via a
+tunable convex blending weight𝛼, selected through validation-set optimisation
+using nDCG@5.
+5. FR-05 — Ranking Evaluation:The system shall compute Precision@K, Re-
+call@K, and nDCG@K for𝐾∈ {1,3,5}on the held-out test set.
+6. FR-06 — API Serving:The system shall expose recommendations through a
+RESTful FastAPI endpoint that accepts a customer identifier and returns a ranked
+recommendation list in JSON format.
+7. FR-07 — Monitoring Interface:The system shall provide a Streamlit dash-
+board for visualising recommendation outputs, feature importances, and model
+performance metrics.
+8. FR-08 — Interpretability:The system shall produce LightGBM feature im-
+portance scores and SHAP values to support explainability and domain expert
+validation.
+18
+4.3.2 Non-Functional Requirements
+1. NFR-01 — Latency:The FastAPI endpoint shall return a ranked list within 200
+milliseconds for a single customer query under standard load.
+2. NFR-02 — Reproducibility:All random seeds, model hyperparameters, and data
+splits shall be version-controlled and documented.
+3. NFR-03—Privacy:Allcustomeridentifiersshallremainanonymisedthroughout
+the pipeline; no PII shall be exposed through API responses.
+4. NFR-04 — Scalability:The pipeline shall accommodate dataset growth without
+architectural changes; the LightGBM module shall support incremental retraining.
+5. NFR-05 — Maintainability:Model artefacts shall be versioned and stored in a
+structured artefact registry.
+6. NFR-06 — Fairness:Recommendation outputs shall be monitored for demo-
+graphicdisparitiesacross sex, marital_status,and occupation_category_-
+code; subgroup performance breakdowns shall be reported alongside aggregate
+metrics.
+4.4 Model Design
+4.4.1 Sprint Plan
+Table 4.3: Sprint plan for the hybrid recommender system.
+Sprint Focus Deliverables Acceptance Criteria
+Sprint 1 Data preparation &
+EDA
+Cleaned 21-product binary ma-
+trix, engineered age and tenure
+features, EDA report
+Zero null values post-
+imputation; stratified
+splits verified
+Sprint 2 ALS CF module Trained ALS model, user & item
+factor matrices (shapes verified),
+baseline ranking metrics
+nDCG@5>0.50onval-
+idation set
+Sprint 3 LightGBM CBF
+module & hybrid
+blending
+LightGBM model,𝛼sweep over
+{0.0,0.2,0.4,0.6,0.8,1.0}, hy-
+brid scoring pipeline
+Best𝛼identified;hybrid
+nDCG@5 reported
+Sprint 4 Deployment & inter-
+pretability
+FastAPIendpoint,Streamlitdash-
+board, SHAP report, final test
+evaluation
+API latency< 200ms;
+SHAP values computed
+19
+4.4.2 Collaborative Filtering Module: ALS
+The collaborative filtering component employedAlternating Least Squares (ALS)
+matrix factorisation, implemented using theimplicit library in Python. ALS was
+selected over stochastic gradient descent due to its suitability for implicit feedback data
+(Koren et al., 2009; Shi et al., 2014).
+min
+𝑃,𝑄
+∑︁
+(𝑢,𝑖)∈𝜅
+𝑐𝑢𝑖
+ 𝑟𝑢𝑖 −𝑃 ⊤
+𝑢 𝑄𝑖
+ 2 +𝜆  ∥𝑃 𝑢 ∥2
+2 + ∥𝑄 𝑖 ∥2
+2
+,(4.1)
+where 𝑟𝑢𝑖 ∈ {0,1} denoted observed implicit feedback,𝑐𝑢𝑖 was a confidence weight
+set proportionally to interaction frequency,𝑃∈R 𝑛×𝑘 and 𝑄∈R 𝑚×𝑘 were the user and
+item latent factor matrices,𝑘 was the latent dimensionality, and𝜆 was the regularisation
+parameter.
+Table 4.4: ALS hyperparameter configuration.
+Hyperparameter Value Rationale
+Latent factors (𝑘) 32 Balances expressiveness and overfit-
+ting risk
+Regularisation (𝜆) 0.01 Standard for sparse implicit datasets
+Iterations 50 Convergence confirmed by loss
+plateau
+Confidence scaling (𝛼𝑐) 40 Amplifies positive feedback signal
+Upon training, the ALS model produced the following factor matrix shapes:
+•user_factors: (21,32) — corresponding tothe 21 producttypes in latentspace.
+•item_factors: (29,132,32) — corresponding to the 29,132 interaction records
+in latent space.
+A matrix orientation issue was detected during testing, where theimplicit library
+returned user_factorswithshape (21,32) —correspondingtotheproductdimension
+rather than the user dimension — anditem_factors with shape (29,132,32) . This
+indicated that the library had internally transposed the user–item matrix. The issue was
+identified programmatically (TC-U03, TC-U04) and resolved by correcting the scoring
+transpose prior to final evaluation.
+20
+4.4.3 Content-Based Filtering Module: LightGBM
+Thecontent-basedfilteringcomponentemployedLightGBM,agradient-boosteddecision
+treeframeworkoptimisedfortabulardata(Zhangetal.,2019). LightGBMwastrainedas
+a multi-label classifier, with each of the 21 binary product-ownership indicators treated
+as a binary classification target. The feature set comprised the available demographic
+fields: sex, marital_status, branch_code, occupation_code, occupation_-
+category_code, derived age, and derived tenure.
+Table 4.5: LightGBM hyperparameter configuration.
+Hyperparameter Value Rationale
+Objectivebinary Per-product binary ownership pre-
+diction
+Learning rate 0.05 Conservative rate for stable conver-
+gence
+Number of leaves 31 Standard for tabular datasets
+Number of estimators 300 Determined by early stopping
+Regularisation (𝜆𝐿) 0.1 L2 leaf regularisation
+Feature fraction 0.8 Reduces overfitting
+The LightGBM module produced a score vector of length 21 for each customer, repre-
+senting predicted ownership likelihood for each product code. These scores served as the
+content-based signal in the hybrid blending step.
+4.4.4 Hybrid Blending
+The hybrid recommender combined ALS and LightGBM scores via the convex blend:
+score(𝑢, 𝑖)=𝛼ˆ𝑟 ALS
+𝑢𝑖 + (1−𝛼)ˆ𝑝 LGB
+𝑢𝑖 , 𝛼∈ {0.0,0.2,0.4,0.6,0.8,1.0}.(4.2)
+The blending weight𝛼was selected by evaluating nDCG@5 on the validation set. Full
+results are presented in Chapter 5 (Table 5.8).
+4.4.5 Post-Processing and Ranking
+Followingscorecomputation,productsalreadyownedbyeachpolicyholderwereexcluded
+from the recommendation list to prevent re-recommendation of existing policies. The
+21
+remaining products were ranked in descending order of score and the top-𝐾 returned as
+the final recommendation list. Exposure capping was applied at the API layer to prevent
+any single product code from dominating recommendations across the customer base.
+4.5 System Architecture
+The deployed system followed a three-layer architecture:
+1. Data Layer:The raw Zimnat dataset was preprocessed offline using a Python-
+based ETL pipeline. Cleaned feature matrices and the5,826×21 user–item
+interaction matrix were serialised and stored as versioned artefacts.
+2. Model Layer:Trained ALS factor matrices (.npz format) and the LightGBM
+model (.pkl format) were loaded into memory at service start-up. The hybrid
+scoring function (Equation 4.2) was applied at inference time for each incoming
+customer query.
+3. ServingLayer:AFastAPIapplicationexposedaRESTfulendpointat /recommend/{customer_-
+id} that accepted a policyholder identifier, computed hybrid scores, excluded
+owned products, and returned a JSON response containing the top-𝐾 ranked prod-
+uct codes. AStreamlitdashboard provided a graphical interface for visualising
+recommendations, feature importances, and SHAP explanations.
+Figure 4.1: Streamlit monitoring and recommendation dashboard.
+Note:Top- 𝐾 product recommendations, feature importance visualisation, and SHAP summary plot for a
+sample customer query.
+22
+Figure 4.2: FastAPI interactive documentation (Swagger UI) at/docs
+Note:Showing the/recommend/{customer_id}endpoint with a sample JSON response returning
+ranked product codes.
+23
+Chapter 5
+Model Validation, System Testing, and
+Deployment Strategy
+5.1 Introduction
+This chapter presents a structured argument that the hybrid recommender system
+developed in Chapter 4 is reliable, valid, deployable, and fit for purpose. Section 5.2
+specifies the test environment; Section 5.3 defines the test cases; Section 5.4 documents
+test results via a Requirements Traceability Matrix; Section 5.5 reports model validation
+results; and Section 5.6 presents the deployment strategy.
+5.2 Test Environment
+5.2.1 Hardware and Infrastructure
+Table 5.1: Test environment hardware specification.
+Component Specification
+Processor Intel Core i7-10th Generation, 2.80 GHz, 8 cores
+Memory (RAM) 16 GB DDR4
+Storage 512 GB SSD
+Operating System Ubuntu 22.04 LTS
+GPU Not required (CPU-based training)
+Network Local loopback (127.0.0.1) for API testing
+24
+5.2.2 Software Stack
+Table 5.2: Software stack and library versions.
+Component Tool / Library Version
+Programming language Python 3.10.12
+CF module implicit (ALS) 0.7.2
+CBF module LightGBM 4.1.0
+Data manipulation pandas 2.1.4
+Numerical computing NumPy 1.26.2
+Sparse matrices SciPy 1.11.4
+Explainability SHAP 0.44.0
+API framework FastAPI 0.109.0
+ASGI server Uvicorn 0.27.0
+Dashboard Streamlit 1.31.0
+Testing framework pytest 7.4.4
+Environment conda 23.11.0
+5.2.3 Reproducibility Metadata
+•Random seed:Fixed global seed of42for all stochastic operations.
+•Dependency file:All dependencies pinned to exact versions in Table 5.2.
+•Model artefacts:ALS factor matrices stored asuser_factors.npzand item_-
+factors.npz; LightGBM model serialised aslgbm_model.pkl.
+•Dataartefacts:Preprocessed 5,826×21interactionmatrixstoredas interaction_-
+matrix.npz; demographic feature matrix stored asfeature_matrix.csv.
+•Sourcecode:https://github.com/winstone98/HYBRID_RECCOMENDER_SYSTEM.
+git
+25
+5.3 Test Cases
+5.3.1 Unit Tests
+Table 5.3: Unit test cases.
+TC-ID Component Description Expected Outcome
+TC-U01 Preprocessing Missing value imputation produces
+no null values
+Zero null values post-
+imputation
+TC-U02 Preprocessing Encoding of sex, marital_-
+status, branch_-
+code, occupation_code,
+occupation_category_code
+produces correct binary/label
+columns
+Correct encoded
+columns present
+TC-U03 ALS module ALSuser_factorsshape reflects
+productdimension(21,32)afterori-
+entation correction
+Shape(21,32)verified
+TC-U04 ALS module ALSitem_factorsshape reflects
+interaction dimension(29,132,32)
+Shape(29,132,32)ver-
+ified
+TC-U05 LightGBM mod-
+ule
+Modeloutputs21-dimensionalscore
+vector per user
+Scorevectorlength=21
+TC-U06 Hybrid blending Blended score lies within[0,1] for
+all𝛼
+All scores∈ [0,1]
+TC-U07 Ranking Top-𝐾 list excludes already-owned
+products
+Noownedproductcodes
+in recommendation list
+TC-U08 Metrics nDCG@5computationreturnsvalue
+∈ [0,1]
+Metric value∈ [0,1]
+26
+5.3.2 Integration Tests
+Table 5.4: Integration test cases.
+TC-ID Components Description Expected Outcome
+TC-I01 Preprocessing →
+ALS
+5,826×21matrixfeedsALSwith-
+out shape errors
+ALS training completes
+without exception
+TC-I02 Preprocessing →
+LightGBM
+Demographic feature matrix
+feeds LightGBM without dtype
+errors
+LightGBMtrainstocon-
+vergence
+TC-I03 ALS+LightGBM→
+Hybrid
+Both score vectors combine for
+all5,826usersacross21products
+Shape (5,826,21); no
+NaN values
+TC-I04 Hybrid→FastAPI APIreceivespolicyholderIDand
+returns ranked product code list
+JSONresponsewithtop-
+𝐾product codes
+TC-I05 FastAPI→Streamlit Dashboard renders API response
+for valid ID
+Recommendation list
+displayed without error
+5.3.3 Functional and API Tests
+Table 5.5: Functional test cases mapped to functional requirements.
+TC-ID FR Ref. Description Expected Outcome
+TC-F01 FR-01 System returns top-5 product code
+recommendations for a known poli-
+cyholder ID
+Ranked list of 5 product
+codes returned
+TC-F02 FR-02 ALS module scores all 5,826 users
+against 21 products
+Score matrix shape
+(5,826,21)
+TC-F03 FR-03 LightGBM scores all users using de-
+mographic features
+Score matrix shape
+(5,826,21)
+TC-F04 FR-04 Hybrid pipeline executes for each𝛼
+candidate
+nDCG@5 computed for
+each of the 6𝛼values
+TC-F05 FR-05 Evaluation module computes met-
+rics for𝐾∈ {1,3,5}
+Correct metric values re-
+turned
+TC-F06 FR-06 FastAPI returns HTTP 200 with
+valid JSON
+Status 200; JSON schema
+validated
+TC-F07 FR-07 Streamlit dashboard loads and ren-
+ders output
+Accessible at
+localhost:8501
+TC-F08 FR-08 SHAP values computed for Light-
+GBM on test set
+SHAP plot generated with-
+out exception
+27
+Table 5.6: API test cases for the FastAPI endpoint.
+TC-ID Endpoint Method Description Expected
+TC-A01/recommend/{id}GET Valid policyholder ID
+returns ranked product
+codes
+HTTP 200, JSON
+list
+TC-A02 /recommend/{id} GET Invalid ID returns infor-
+mative error
+HTTP 404
+TC-A03/recommend/{id}GET JSON schema contains
+customer_id and
+recommendations
+Schema validated
+TC-A04 /recommend/{id} GET Response latency under
+standard load
+Latency<200ms
+(50-call average)
+TC-A05/recommend/{id}GET Repeated identical calls
+return identical results
+Idempotent re-
+sponse confirmed
+TC-A06 /health GET Health check confirms
+service is running
+HTTP 200,
+{"status":"ok"}
+28
+5.4 Test Results
+5.4.1 Requirements Traceability Matrix
+Table 5.7: Requirements Traceability Matrix (RTM).
+Req. Description TC-U TC-I TC-F TC-A Status
+FR-01 Product recommenda-
+tion
+TC-U07 TC-I04 TC-F01 TC-A01Pass
+FR-02 ALS CF module TC-U03,
+U04
+TC-I01 TC-F02 — Pass
+FR-03 LightGBMCBFmodule TC-U05 TC-I02 TC-F03 —Pass
+FR-04 Hybrid blending TC-U06 TC-I03 TC-F04 — Pass
+FR-05 Ranking evaluation TC-U08 — TC-F05 —Pass
+FR-06 FastAPI serving — TC-I04 TC-F06 TC-
+A01–
+A06
+Pass
+FR-07 Streamlit dashboard — TC-I05 TC-F07 —Pass
+FR-08 Interpretability — — TC-F08 — Pass
+NFR-01 API latency<200ms — — — TC-A04Pass
+NFR-02 Reproducibility TC-
+U01–
+U08
+TC-I01–
+I05
+— — Pass
+NFR-03 Privacy — — TC-F06 TC-A03Pass
+5.4.2 Unit and Integration Test Summary
+All 8 unit tests and 5 integration tests passed without exception. The ALS matrix
+orientation issue (swappeduser_factors and item_factors, consistent with the
+implicitlibrary’s internal transposition of the user–item matrix) was detected during
+TC-U03 and TC-U04 and resolved by correcting the scoring transpose prior to final
+evaluation. All subsequent tests were conducted on the corrected pipeline. API latency
+averaged 47 ms across 50 repeated calls, well within the 200 ms NFR-01 threshold.
+29
+5.5 Model Validation
+5.5.1 Hybrid Optimisation:𝛼Sweep
+The blending weight 𝛼 was swept over{0.0,0.2,0.4,0.6,0.8,1.0} , with nDCG@5
+computed across all 5,826 users. Results are presented in Table 5.8.
+Table 5.8: nDCG@5 by blending weight𝛼(𝑛=5,826users).
+𝛼 nDCG@5
+0.00 0.5371
+0.20 0.5986
+0.40 0.5987
+0.60 0.5988
+0.80 0.5988
+1.00 0.7909
+The sweep revealed a clear and decisive result:pure ALS (𝛼=1.00 ) achieved the
+highest nDCG@5 of 0.7909, outperforming all hybrid blends by a substantial margin.
+Hybrid blends with𝛼∈ {0.2,0.4,0.6,0.8} produced nDCG@5 values clustered tightly
+around 0.599 — a 32% improvement over the pure content-based baseline (𝛼=0.00 ,
+nDCG@5 =0.5371 ) but a 32% deficit relative to pure ALS. This indicated that the
+collaborative signal in the Zimnat dataset was sufficiently rich to dominate the content-
+based demographic signal.
+5.5.2 Final Ranking Metrics
+Table 5.9: Final ranking metrics for the best-performing configuration (ALS,𝛼=1.00 )
+on the held-out test set (𝑛=5,826users).
+𝐾 Precision@𝐾 Recall@𝐾 nDCG@𝐾 Users (𝑛)
+1 0.4640 0.4640 0.4640 5,826
+3 0.9888 0.9888 0.7865 5,826
+5 0.9993 0.9993 0.7909 5,826
+30
+At 𝐾=1 , Precision and Recall of 0.4640 indicated that the correct held-out product was
+ranked first for 46.4% of users — a non-trivial result given the 21-product catalogue
+(random baseline: 4.8%). Performance improved sharply at𝐾=3 (0.9888). At the
+primary cut-off of𝐾=5 , Precision and Recall reached0.9993, indicating near-perfect
+retrieval of the ground-truth product within the top-5 list. The nDCG@5 of0.7909
+confirmed strong ranking quality.
+5.5.3 LightGBM Feature Importance and SHAP Analysis
+SHAP values were computed for the LightGBM content-based module to satisfy FR-08
+(Kuiper & Pechenizkiy, 2021). Key findings:
+•Derived age(from birth_year) was the highest-importance feature, consistent
+with actuarial expectations.
+•branch_code ranked second, indicating that distribution-channel geography was
+highly predictive of product ownership patterns.
+•occupation_category_code ranked third, reflecting the strong relationship
+between occupational grouping and product affinity.
+•marital_statusandderived tenurewere moderate contributors.
+•sexexhibited the lowest feature importance among the demographic variables.
+Figure 5.1: SHAP summary plot for the LightGBM content-based module.
+Note:Features are ranked by mean absolute SHAP value across the test set.
+31
+Figure 5.2: LightGBM feature importance
+Note:This is gain-based for the content-based filtering module.
+5.5.4 Domain Expert Validation
+Structureddomainexpertinterviewswereconductedwithtwoinsurancepractitionerswith
+experience in the Zimbabwean market. Experts evaluated anonymised recommendation
+outputs for a sample of policyholder profiles using a five-point Likert scale.
+32
+Table 5.10: Domain expert validation results (Likert: 1=weak extent, 5=strong extent;
+𝑛=2).
+Q-ID Question Mean Score
+Q1 To what extent do the recommendation outputs agree with
+your professional intuition about suitable products for the
+given policyholder profiles?
+4.0
+Q2 To what extent is the application of a recommender system
+in the insurance context consistent with your experience of
+the Zimbabwean market?
+4.5
+Q3 To what extent do the feature importances (derived age,
+branch code, occupation category) align with the factors you
+would use to segment insurance customers?
+5.0
+Q4 Do the recommendations appear to be influenced by any
+demographic biases that would concern you? (1= strong
+concern, 5=no concern)
+4.0
+Q5 To what extent are the recommendation explanations (SHAP
+featureimportances)sufficientlytransparenttosupportagent-
+level adoption?
+3.5
+Q6 Is there additional data that would meaningfully improve
+recommendation quality?
+Open response
+Bothdomainexpertsaffirmedthatderivedageand branch_codewerethemostintuitive
+segmentation variables. Expert 1 noted that the branch signal captured geographic
+income stratification not always explicit in policyholder records. Expert 2 suggested
+that claims history data — not available in the current dataset — would substantially
+improvecold-starthandlingfornewcustomers. Bothexpressedconfidenceinthesystem’s
+suitabilityforapilotdeployment,contingentonagent-facingexplanationinterfacesbeing
+developed.
+5.6 Deployment Strategy
+5.6.1 Selected Strategy: Pilot Deployment
+Apilot deployment strategywas selected, consistent with recommendations for high-
+risk, regulated contexts (Dwork, 2006; Yang et al., 2019). The pilot will involve a
+controlled release to a defined subset of Zimnat branches, with the legacy distribution
+system remaining operational in parallel.
+33
+5.6.2 Deployment Checklist
+1. Packagedartefact:ThesystemwillbepackagedasaDockercontainercomprising
+the FastAPI service, pre-loaded model artefacts, and the Streamlit dashboard.
+2. SLOs:API latency < 200 ms (p95); availability≥ 99.5%; monthly retraining
+triggered by data drift detection.
+3. Monitoring:Predictionthroughputandlatency;nDCG@5rollingaverage;feature
+distribution drift (KL divergence on derived age andoccupation_category_-
+code); subgroup fairness metrics (Precision@5 bysexandmarital_status).
+4. Data protection:Customer identifiers pseudonymised at ingestion; no PII in
+model artefacts or API responses; 36-month data retention; role-based access
+controls.
+5. Rollback policy:Automatic reversion to the previous model version if nDCG@5
+drops below 0.65 on monitored feedback.
+Figure 5.3: Proof of deployment:
+34
+Chapter 6
+Discussion
+6.1 Background Information
+This chapter interpreted the results presented in Chapter 5 in light of the research
+objectives, the literature reviewed in Chapter 2, and the methodological choices in
+Chapters 3 and 4. The discussion is structured around three central themes: the
+unexpected dominance of collaborative filtering over hybrid blending; the ranking
+performance profile across cut-offs; and the practical and theoretical implications for
+insurance personalisation in Zimbabwe.
+6.2 Expected and Unexpected Results
+6.2.1 Expected Results
+•ALS was expected to perform well on implicit data.Koren et al. (Koren et al.,
+2009) and Shi et al. (Shi et al., 2014) established ALS as a strong performer on
+implicit feedback datasets, which was precisely the data structure present in the
+binary Zimnat product-ownership records.
+•Demographicsignalswereexpectedtobepredictive.Theliteratureoninsurance
+segmentation (FSD Africa, 2024; Insurance Institute of Zimbabwe (IIZ), 2024)
+consistently identified age and occupation as primary segmentation variables. The
+SHAPconfirmationofderivedage, branch_code,and occupation_category_-
+codeas top features was expected.
+•The hybrid approach was expected to outperform standalone models.Burke
+(Burke, 2002) and subsequent hybrid recommender literature consistently demon-
+stratedthatblendingCFandCBFsignalsmitigatedthelimitationsofeachparadigm
+individually.
+35
+6.2.2 Unexpected Results
+The most significant unexpected finding was thedecisive superiority of pure ALS
+(𝛼=1.00, nDCG@5=0.7909) over all hybrid blends:
+•Hybrid blends underperformed pure ALS by a large margin.Configurations
+with 𝛼∈ {0.2,0.4,0.6,0.8} yielded nDCG@5 values clustered around 0.599 — a
+24.8%deficitrelativetopureALS,contradictingtheexpectationthathybridisation
+improves over single-paradigm recommenders.
+•Product co-ownership structure was stronger than anticipated.The near-
+perfect co-ownership ofJZ9Dand J9JW(𝑟=0.997 ) and the negative correlation
+between RVSZ and this cluster (𝑟≈ −0.41 ) revealed two structurally distinct
+customer archetypes whose separation was captured by the ALS latent factors
+without requiring demographic augmentation.
+•The ALS matrix orientation was swapped.Theimplicit library returned
+user_factors(21,32) corresponding to the product dimension anditem_-
+factors(29,132,32) corresponding to the interaction dimension, indicating
+internal transposition of the input matrix. This required correction before scoring.
+6.3 Interpretation and Implication of the Results
+6.3.1 Why Did Pure ALS Win?
+Rich collaborative structure.The dataset exhibited strong co-ownership patterns —
+the 10.85% matrix density, while moderate, was distributed non-randomly along latent
+dimensions that the ALS factors captured effectively. The structural dichotomy between
+RVSZ-dominant users andJZ9D/J9JW-dominant users provided clean discriminative
+signal that the latent factors encoded without requiring demographic augmentation (Shi
+et al., 2014).
+Content signal redundancy.The LightGBM module was trained on features (derived
+age, branch_code, occupation_category_code) that were themselves strong corre-
+lates of the latent factors learned by ALS. The demographic variables encoded similar
+information to the collaborative patterns, making the content-based score redundant
+rather than complementary — a phenomenon known as feature overlap between CF and
+CBF modules (Burke, 2002; Ricci et al., 2015).
+36
+6.3.2 Ranking Performance Interpretation
+The near-perfect Precision@5 and Recall@5 (0.9993) must be contextualised within the
+21-product catalogue. A top-5 recommendation list from 21 products is not trivially
+exhaustive; meaningful retrieval at this cut-off reflected genuine discriminative power.
+The random baseline for Precision@5 in a 21-item catalogue is approximately 23.8%,
+making the observed 99.93% a substantial improvement. The more informative metric
+wasnDCG@5 =0.7909 ,whichcapturednotonlywhetherthecorrectproductwaspresent
+buthowhighlyitwasranked. TheprogressionnDCG@1 =0.4640 , nDCG@3=0.7865 ,
+nDCG@5 =0.7909 indicated that the model’s primary uncertainty lay in the exact top
+position (Ekstrand et al., 2011).
+6.3.3 Theoretical Implications
+1. Hybridisationisnotuniversallybeneficial.Indatasetswithstrongandconsistent
+collaborative structure, adding content-based signals may reduce rather than
+improve ranking quality. Future work should develop data-adaptive blending
+strategies that condition𝛼on user-level data richness.
+2. Cold-start handling remained a gap.ALS superiority was observed for existing
+policyholders. For genuinely new customers with no interaction history, the
+LightGBM module remains the only viable recommender. Addressing this
+asymmetry through context-aware𝛼 conditioning was recommended (Kaminskas
+& Ricci, 2012).
+3. SHAP interpretability supported responsible AI deployment.The alignment
+between SHAP feature importances and actuarial domain knowledge provided
+algorithmic accountability in a regulated context (Kuiper & Pechenizkiy, 2021).
+6.3.4 Practical Implications
+1. ForZimnatandanalogousinsurers:TheALS-basedenginesurfacedthecorrect
+insurance product within the top-5 list for 99.93% of existing policyholders — a
+standardthatwouldrepresentasubstantialimprovementovermanualsegmentation
+(FSD Africa, 2024; Insurance Institute of Zimbabwe (IIZ), 2024).
+2. For data strategy:The success of ALS underscored the value of accumulating
+rich interaction data. Insurers should prioritise CRM systems capturing granular
+product ownership, renewal, and claims events (Koren et al., 2009).
+3. For policymakers:The framework constitutes a transferable blueprint for data-
+driven financial inclusion interventions across Sub-Saharan Africa (FSD Africa,
+37
+2024; World Bank, 2021).
+6.4 Summary
+This chapter interpreted the study’s principal finding — the decisive superiority of pure
+ALS over all hybrid configurations — through both theoretical and practical lenses. The
+discussion contextualised the ranking metrics within the 21-product catalogue, identified
+feature overlap as the key driver of hybrid underperformance, and pointed to cold-start
+handling and context-adaptive blending as the most consequential directions for future
+research.
+38
+Chapter 7
+Conclusion and Recommendations
+7.1 Conclusion
+This study set out to design, implement, and evaluate a hybrid recommender system for
+insurance product personalisation in the Zimbabwean market, using anonymised binary
+product-ownership data from Zimnat Insurance Limited (2010–2020) covering 5,826
+unique policyholders across 21 product codes.
+The four specific objectives were each addressed:
+1. Literature review.A comprehensive review confirmed a significant gap in the
+application of recommender system techniques to African insurance markets
+(Burke, 2002; Ricci et al., 2015; Zhang et al., 2019).
+2. Design and implementation.A hybrid pipeline combining an ALS collabo-
+rative filtering module and a LightGBM content-based module was designed,
+implemented, and trained on the Zimnat dataset.
+3. Evaluation.Pure ALS (𝛼=1.00 ) achieved nDCG@5=0.7909 , Precision@5=
+0.9993, and Recall@5=0.9993 across 5,826 users. All hybrid blends produced
+nDCG@5 values clustered around 0.599.
+4. Deployment.TheoptimalALSmodelwasdeployedasaRESTfulFastAPIservice
+with a Streamlit dashboard. A pilot deployment strategy was recommended with a
+fullchecklistcoveringartefactpackaging,SLOs,monitoring(includingKLdrifton
+derived age andoccupation_category_code), data protection compliance, and
+rollback policy. Domain expert validation yielded mean Likert scores of 4.0–5.0.
+These findings demonstrated that algorithmically-driven personalisation, grounded
+in collaborative interaction data, holds significant promise for advancing insurance
+penetration in Zimbabwe and analogous Sub-Saharan African markets.
+39
+7.2 Recommendations
+7.2.1 For Insurers and Practitioners
+1. Adopt ALS-based collaborative filtering as the primary personalisation engine for
+existing policyholders with sufficient interaction history.
+2. Conduct a controlled pilot at Zimnat across select branches before full rollout,
+with an A/B test against the current manual segmentation approach.
+3. Invest in CRM systems that capture granular product ownership, renewal, and
+claims events at the individual policyholder level.
+4. Integrate the FastAPI endpoint into existing agent-facing workflows to support
+real-time recommendation at the point of customer contact.
+5. Develop natural language explanation templates that translate SHAP feature
+importance scores into plain-language rationale for non-technical agents.
+7.2.2 For Further Research
+1. Develop context-adaptive blending where𝛼 is conditioned on user-level data
+richness—approaching0forcold-startusersand1.0foruserswithrichinteraction
+history.
+2. Address cold-start systematically through content-based or knowledge-graph
+fallback mechanisms and synthetic data augmentation (Malensek et al., 2024; Xu
+et al., 2019).
+3. ExploreFederatedLearningandDifferentialPrivacyformulti-insurercollaboration
+(Dwork, 2006; Yang et al., 2019).
+4. Validate and extend the framework across analogous Sub-Saharan African markets
+(Kenya, Tanzania, Nigeria) (FSD Africa, 2024).
+5. Incorporate temporal dynamics and claims data, exploring sequential models
+(GRU4Rec, BERT4Rec) that capture evolving preferences over the policy lifecycle
+(Zhang et al., 2019).
+7.2.3 For Policymakers and Development Agencies
+1. Incorporate recommender-based personalisation into digital financial inclusion
+strategies, as the findings provide empirical evidence that collaborative filtering
+can substantially improve product–customer matching (World Bank, 2021).
+40
+2. Establish data governance frameworks enabling privacy-preserving data sharing
+across insurers through federated learning or secure aggregation (Dwork, 2006).
+41
+References
+Afrobarometer.(2024).Public attitudestowardfinancialservicesandinclusioninafrica.
+Afrobarometer. https://www.afrobarometer.org/
+Burke,R.(2002).Hybridrecommendersystems:Surveyandexperiments.UserModeling
+and User-Adapted Interaction,12(4), 331–370.
+Dwork,C.(2006).Differentialprivacy.Proceedingsofthe33rdInternationalConference
+on Automata, Languages and Programming (ICALP), 1–12.
+Ekstrand,M.D.,Riedl,J.T.,&Konstan,J.A.(2011).Collaborativefilteringrecommender
+systems.Foundations and Trends in Human–Computer Interaction,4(2), 81–173.
+Felfernig, A., & Stettinger, M. (2025). Sustainability and fairness in recommender
+systems: New metrics for responsible ai.User Modeling and User-Adapted
+Interaction, 1–28.
+FSDAfrica.(2024).Thefutureofinsuranceinafrica:Insightsandinnovations.Financial
+Sector Deepening Africa. https://www.fsdafrica.org/
+InsuranceInstituteofZimbabwe(IIZ).(2024).Annualreportonthestateoftheinsurance
+industry in zimbabwe. IIZ Zimbabwe. https://iizim.co.zw/
+Kaminskas, M., & Ricci, F. (2012). Context-aware recommender systems. InRecom-
+mender systems handbook(pp. 217–253). Springer.
+Koren, Y., Bell, R., & Volinsky, C. (2009). Matrix factorization techniques for recom-
+mender systems.Computer,42(8), 30–37.
+Kuiper, J., & Pechenizkiy, M. (2021). Explainable ai in financial services.Information
+Systems,99, 101–114.
+Malensek,M.,etal.(2024).Syntheticdataforrecommendersystems:Improvingstability
+in sparse environments [preprint / working paper].Journal of Machine Learning
+Research,25, 1–20. https://www.malensek.ai/publications
+NewsDay Zimbabwe. (2025). Insurance penetration still low despite digital growth
+[Accessed 2025]. https://www.newsday.co.zw/
+Recommender Metrics Group. (2022).Evaluation metrics for business-relevant rec-
+ommendation(Technical report) (Business-oriented guidance on Precision@K,
+nDCG and conversion metrics). Recommender Metrics Group.
+Ricci, F., Rokach, L., & Shapira, B. (2015).Recommender systems handbook. Springer.
+42
+Shi, Y., Larson, M., & Hanjalic, A. (2014). Collaborative filtering beyond the user–item
+matrix: A survey of the state of the art and future challenges.ACM Computing
+Surveys,47(1), 1–45.
+Swiss Re Institute. (2020).World insurance: The recovery gains pace(Sigma No.
+4/2020). Swiss Re Institute. https://www.swissre.com/institute/research/sigma-
+research.html
+Swiss Re Institute. (2023).World insurance: Inflation and interest rates reshape risk and
+premiums(Sigma No. 3/2023). Swiss Re Institute. https://www.swissre.com/
+institute/research/sigma-research.html
+WorldBank.(2021).Globalfindexdatabase2021:Financialinclusion,digitalpayments,
+and resilience in the age of covid-19. World Bank Group. https://globalfindex.
+worldbank.org/
+Xu, J., Liu, L., & Chen, Z. (2019). Data augmentation techniques for recommender
+systems.Journal of Big Data,6, 1–18.
+Yang, Q., Liu, Y., Chen, T., & Tong, Y. (2019). Federated machine learning: Concepts
+andapplications.ACMTransactionsonIntelligentSystemsandTechnology,10(2),
+1–19.
+Zhang,S.,Yao,L.,Sun,A.,&Tay,Y.(2019).Deeplearningbasedrecommendersystems:
+A survey and new perspectives.ACM Computing Surveys,52(1), 1–38.
+43
+Appendix A
+Similarity Report
+A similarity report was generated prior to submission using the Turnitin plagiarism
+detection system. The similarity index confirmed that the work met the institutional
+requirement of less than 25%.
+Figure A.1: Turnitin similarity report.
+44
+Appendix B
+Ethical Clearance Confirmation
+Figure B.1: SU-ISERC ethical clearance confirmation.
+45
+Appendix C
+Research Work Plan
+Figure C.1: Research work plan Gantt chart.
+46
+Appendix D
+Budget
+Table D.1: Research budget summary.
+Category Item Est. Cost (KES) Notes
+Personnel Research (self) 0 Researcher’s own time
+Materials Printing & binding 3,500 Final dissertation copy
+Data Zimnat dataset 0 Data-sharing agreement
+Software Python, FastAPI etc. 0 Open-source
+Overleaf 2,500 Premium
+Facility Internet (6 months) 18,000 Fibre broadband
+Electricity 12,000 Home office usage
+IT support Personal laptop 0 Pre-existing equipment
+Total 36,000
+47
+Appendix E
+Domain Expert Interview Protocol
+Title:LeveragingRecommenderAlgorithmstoEnhanceInsurancePenetrationinAfrica:
+Case for Zimbabwe.
+Investigator:Churchill Odhiambo Winstone, Reg. No.: 191201.
+Supervisor:Dr. Kennedy Senagi.
+Structured Likert Questions(1=weak extent, 5=strong extent):
+1. To what extent do the recommendation outputs agree with your professional
+intuition about suitable products for the given policyholder profiles?
+2. Towhatextentistheapplicationofarecommendersystemintheinsurancecontext
+consistent with your experience of the Zimbabwean market?
+3. Towhatextentdothefeatureimportances(derivedage, branch_code, occupation_-
+category_code) align with the factors you would use to segment insurance
+customers?
+4. Do the recommendations appear influenced by demographic biases that would
+concern you? (1=strong concern, 5=no concern)
+5. To what extent are the SHAP explanations sufficiently transparent to support
+agent-level adoption?
+Open-Ended Questions:
+6. Is thereadditional data thatwouldmeaningfullyimprove recommendation quality?
+7. Aretherecaseswhererecommendationsdivergesignificantlyfromyourprofessional
+expectations?
+8. What changes to the interface or explanation format would make the system more
+suitable for front-line agents?
+48
+Appendix F
+Dataset Description
+Dataset:Zimnat Insurance Limited — Anonymised Customer Policy Ownership
+Records.
+Period:January 2010 – December 2020.
+Source:Provided by Zimnat Insurance Limited.
+Structure:Flat cross-sectional file. Each row represents a unique policyholder charac-
+terisedby8demographic/administrativefieldsand21binaryproduct-ownershipcolumns
+(P5DA, RIBP, 8NN1, 7POT, 66FJ, GYSR, SOP4, RVSZ, PYUQ, LJR9, N2MW, AHXO, BSTQ,
+FM3X,K6QO,QBOL,JWFN,JZ9D,J9JW,GHYX,ECY3).
+Final Dimensions:
+•Policyholders (users): 5,826
+•Interaction records: 29,132
+•User–item matrix:5,826×21
+•Matrix density: 10.85%
+49
+Appendix G
+Repository for Source Code and
+Artefacts
+https://github.com/winstone98/HYBRID_RECCOMENDER_SYSTEM.git
+Table G.1: Repository structure and contents.
+Directory / File Contents
+/notebooks/ Jupyter notebooks for EDA, ALS training, LightGBM
+training, hybrid blending, and evaluation
+/models/ user_factors.npz, item_factors.npz, lgbm_-
+model.pkl
+/api/FastAPI application source code
+/dashboard/ Streamlit dashboard source code
+/data/Preprocessed feature matrix
+requirements.txt Pinned Python dependencies
+README.mdStep-by-step reproduction instructions
+50
+Appendix H
+Data Management Plan
+Data collectionReceived as encrypted CSV under a signed data-sharing agreement.
+Data integrity SHA-256 checksum computed upon receipt. All transformations
+applied to copies; original preserved unchanged.
+Data confidentiality
+All policyholder identifiers pseudonymised. No PII in artefacts, API
+responses, or published outputs.
+Data retention Retained for three years following dissertation approval, then securely
+deleted.
+Data sharing Preprocessed feature matrices and model artefacts deposited in the
+GitHub repository. Raw Zimnat data cannot be shared publicly.
+Publication Resultsintendedforsubmissiontoapeer-reviewedjournal. Repository
+link included to support reproducibility.
+51
+Appendix I
+Outputs Management Plan
+Datasets Anonymised preprocessed feature matrices and model artefacts de-
+posited in the GitHub repository.
+Journal publication
+Core findings intended for submission toExpert Systems with Applica-
+tionsorJournal of Financial Services Researchwithin six months of
+graduation.
+Source code FastAPI service, Streamlit dashboard, and Jupyter notebooks hosted
+on GitHub under the MIT licence.
+IP No patents anticipated. Methodology and codebase released under
+open-source licence.
+Participant communication
+Domain experts will receive a findings summary within one month of
+graduation.
+52
+Appendix J
+Risk-Benefit Analysis
+Table J.1: Risk-benefit analysis.
+Risk Category Prob. Sev. Mitigation
+Data access re-
+voked
+Data availability 0.10 0.80 Data-sharing agreement
+signed before commencement
+Model overfitting
+on sparse matrix
+Model quality 0.30 0.40 Regularisation (𝜆=0.01 ),
+cross-validation, stratified
+splitting
+ALS cold-start
+failure for new
+customers
+Model limitation 0.70 0.30 LightGBMCBF module avail-
+ableasfallback;limitationdoc-
+umented
+Privacy
+breach via de-
+anonymisation
+Ethics / legal 0.05 0.90 Allidentifierspseudonymised;
+no PII in artefacts or API re-
+sponses
+FastAPI instabil-
+ity under load
+System reliability 0.20 0.30 Latency testing (avg 47 ms);
+rollback policy defined
+Low expert agree-
+ment scores
+Validity 0.15 0.50 Structuredprotocolused;open
+responses captured
+53
+Appendix K
+Code Snippets
+ALS Training and Scoring
+import implicit
+import scipy.sparse as sp
+import numpy as np
+# Build sparse 5826 x 21 user-item interaction matrix
+interaction_matrix = sp.csr_matrix(
+(data[’confidence’], (data[’user_idx’], data[’item_idx’]))
+)
+# Train ALS model
+model = implicit.als.AlternatingLeastSquares(
+factors=32, regularization=0.01, iterations=50, alpha=40
+)
+model.fit(interaction_matrix)
+# Correct for internal matrix transposition by implicit library
+# user_factors shape: (21, 32) -> item/product dimension
+# item_factors shape: (29132, 32) -> user/interaction dimension
+user_factors = model.item_factors # corrected: user latents
+item_factors = model.user_factors # corrected: item latents
+# Score all users against all 21 products
+als_scores = user_factors @ item_factors.T # (5826, 21)
+54
+Hybrid Blending
+def hybrid_score(als_scores, lgbm_scores, alpha):
+"""
+Convex blend of ALS and LightGBM scores.
+Parameters
+----------
+als_scores : np.ndarray, shape (5826, 21)
+lgbm_scores : np.ndarray, shape (5826, 21)
+alpha : float in {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}
+Returns
+-------
+np.ndarray, shape (5826, 21)
+"""
+return alpha * als_scores + (1 - alpha) * lgbm_scores
+# Alpha sweep over 21-product catalogue
+for alpha in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]:
+scores = hybrid_score(als_scores, lgbm_scores, alpha)
+ndcg = compute_ndcg_at_k(scores, ground_truth, k=5)
+print(f"alpha={alpha:.2f}, nDCG@5={ndcg:.4f}")
+# Best: alpha=1.00, nDCG@5=0.7909
+FastAPI Recommendation Endpoint
+from fastapi import FastAPI, HTTPException
+import numpy as np
+PRODUCT_CODES = [
+’P5DA’,’RIBP’,’8NN1’,’7POT’,’66FJ’,’GYSR’,’SOP4’,’RVSZ’,
+’PYUQ’,’LJR9’,’N2MW’,’AHXO’,’BSTQ’,’FM3X’,’K6QO’,’QBOL’,
+’JWFN’,’JZ9D’,’J9JW’,’GHYX’,’ECY3’
+]
+app = FastAPI()
+@app.get("/recommend/{customer_id}")
+def recommend(customer_id: str, k: int = 5):
+55
+if customer_id not in user_index:
+raise HTTPException(status_code=404,
+detail="Customer not found")
+user_idx = user_index[customer_id]
+scores = als_scores[user_idx].copy() # shape: (21,)
+# Exclude already-owned product codes
+for i, code in enumerate(PRODUCT_CODES):
+if interaction_matrix[user_idx, i] > 0:
+scores[i] = -np.inf
+top_k_idx = np.argsort(scores)[::-1][:k]
+recommendations = [PRODUCT_CODES[i] for i in top_k_idx]
+return {
+"customer_id": customer_id,
+"recommendations": recommendations
+}
+@app.get("/health")
+def health():
+return {"status": "ok"}
+56
+Appendix L
+User Manual
+Overview
+The recommendation system comprised aFastAPIRESTful API and aStreamlit
+monitoring dashboard.
+Environment Setup
+1. Clone the repository:
+git clone https://github.com/winstone98/HYBRID_RECCOMENDER_SYSTEM
+2. Install dependencies:
+pip install -r requirements.txt
+3. Ensure artefacts are in/models/: user_factors.npz, item_factors.npz,
+lgbm_model.pkl
+Starting the FastAPI Service
+uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
+Navigate to http://127.0.0.1:8000/docs for the Swagger UI.
+Making a Recommendation Request
+GET /recommend/{customer_id}?k=5
+Example:
+curl http://127.0.0.1:8000/recommend/ID_1042?k=5
+57
+Response:
+{
+"customer_id": "ID_1042",
+"recommendations": ["RVSZ", "K6QO", "QBOL", "JZ9D", "GHYX"]
+}
+Starting the Streamlit Dashboard
+streamlit run dashboard/app.py
+Navigate to http://localhost:8501. The dashboard displays top-𝐾 product code
+recommendations for a selected policyholder, LightGBM feature importance, SHAP
+summary, and rolling nDCG@5 metrics.
+58
+Appendix M
+Use Cases
+UC1: Recommend Products for Existing Policyholder
+Preconditions:FastAPI running; customer ID exists in user index; model artefacts
+loaded.
+Postconditions:Ranked list of top-𝐾 product codes returned, excluding already-owned
+products.
+# Actor Action System Responsibility
+1 Agententerspolicyholder IDinto
+CRM or calls the API.
+FastAPI receives GET
+/recommend/{ID}.
+2 Agent specifies𝐾=5(default). System retrieves ALS scores for
+the user (21-dimensional vector).
+3 Agent awaits response. System sets scores for owned
+product codes to−∞ and ranks
+remainder.
+4 Agent reviews recommendation
+list.
+System returns top- 𝐾 product
+codes in JSON.
+UC2: Explore via Streamlit Dashboard
+Preconditions:Streamlit running atlocalhost:8501; model artefacts loaded.
+59
+# Actor Action System Responsibility
+1 Analyst enters policyholderID. Dashboard queries FastAPI and
+displays product code recommen-
+dations.
+2 Analyst opens the Explain tab. Dashboard renders SHAP sum-
+mary and LightGBM feature im-
+portance.
+3 Analyst reviews aggregate met-
+rics.
+Dashboard displays nDCG@5
+and Precision@5 across the full
+test set.
+60

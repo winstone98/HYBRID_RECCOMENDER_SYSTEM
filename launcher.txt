@@ -1,0 +1,39 @@
+Install env & deps
+------------------------------------------------------------------
+# or .venv\Scripts\activate on Windows
+
+cd Final_Project
+python -m venv .venv
+source .venv/bin/activate   
+pip install -r requirements.txt
+
+Train models
+-------------------------------------------------------------------
+python -m src.train_pipeline
+
+Start API
+-------------------------------------------------------------------
+uvicorn api.main:app --reload --port 8000
+
+
+Start Streamlit dashboard
+----------------------------------------------------------------=====
+streamlit run dashboard/streamlit_app.py
+
+
+In Terminal 1:
+========================================================================
+cd /Users/winstone.odhiambo/Desktop/MSC_DSA/SEMESTER_5/POA/Final_Project
+uvicorn api.main:app --reload --port 8000
+
+In Terminal 2:
+========================================================================
+
+cd /Users/winstone.odhiambo/Desktop/MSC_DSA/SEMESTER_5/POA/Final_Project/dashboard
+streamlit run streamlit_app.py
+
+
+kill
+
+kill -9 $(lsof -t -i:8000)
+uvicorn api.main:app --port 8000
